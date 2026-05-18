@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#000000">
+    <meta name="description" content="A progressive web app countdown timer">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%23000000' width='192' height='192'/><text x='96' y='120' font-size='80' font-weight='bold' text-anchor='middle' fill='%23FFFFFF' font-family='Arial'>⏱</text></svg>">
+    <title>Countdown Timer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: black;
+            color: white;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            gap: 40px;
+        }
+
+        .timer-display {
+            font-size: 320px;
+            font-weight: bold;
+            text-align: center;
+            line-height: 0.9;
+            font-variant-numeric: tabular-nums;
+            color: white;
+            text-shadow: none;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .timer-display.blinking {
+            animation: blink 0.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .input-group {
+            display: none;
+        }
+
+        .controls-section {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: flex-end;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        input[type="number"] {
+            width: 80px;
+            padding: 8px 12px;
+            font-size: 14px;
+            border: 1px solid white;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: white;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        input[type="number"]::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        button {
+            padding: 8px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            border: 1px solid white;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: transparent;
+            color: white;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        button:active {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-start {
+            background: transparent;
+            color: white;
+            box-shadow: none;
+        }
+
+        .btn-start:hover {
+            transform: none;
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: none;
+        }
+
+        .btn-start:active {
+            transform: none;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-start.running {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-reset {
+            background: transparent;
+            color: white;
+            box-shadow: none;
+        }
+
+        .btn-reset:hover {
+            transform: none;
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: none;
+        }
+
+        .btn-reset:active {
+            transform: none;
+        }
+
+        .btn-toggle {
+            background: transparent;
+            color: white;
+            box-shadow: none;
+        }
+
+        .btn-toggle:hover {
+            transform: none;
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: none;
+        }
+
+        .btn-toggle:active {
+            transform: none;
+        }
+
+        .mode-indicator {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.6);
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        button:disabled:hover {
+            transform: none;
+            background: transparent;
+        }
+
+        @media (max-width: 600px) {
+            .timer-display {
+                font-size: 120px;
+                min-width: 200px;
+            }
+
+            button {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+
+            input[type="number"] {
+                width: 70px;
+                font-size: 12px;
+            }
+
+            .controls-section {
+                bottom: 15px;
+                right: 15px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .timer-display.counting {
+                animation: none;
+            }
+
+            button {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="timer-display" id="timerDisplay">01:00</div>
+    </div>
+
+    <div class="controls-section">
+        <div class="mode-indicator" id="modeIndicator">Countdown Mode</div>
+        
+        <div class="input-row">
+            <input type="number" id="timeInput" min="0" max="99" value="1" placeholder="Minutes" step="0.5">
+            <span style="font-size: 12px; color: white;">min</span>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-start" id="startBtn">Start</button>
+            <button class="btn-reset" id="resetBtn">Reset</button>
+            <button class="btn-toggle" id="toggleBtn">Up</button>
+        </div>
+    </div>
+
+    <script>
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js').catch(() => {
+                // Service worker registration failed, app will still work
+            });
+        }
+
+        // Timer state
+        let timeLeft = 60; // 1 minute in seconds
+        let isRunning = false;
+        let isCountingDown = true;
+        let timerInterval = null;
+        let initialTime = 60; // 1 minute in seconds
+
+        const timerDisplay = document.getElementById('timerDisplay');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const toggleBtn = document.getElementById('toggleBtn');
+        const timeInput = document.getElementById('timeInput');
+        const modeIndicator = document.getElementById('modeIndicator');
+
+        // Format time display
+        function formatTime(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const mins = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+
+            if (hours > 0) {
+                return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        // Update display
+        function updateDisplay() {
+            timerDisplay.textContent = formatTime(Math.abs(timeLeft));
+            // Add blinking for last 30 seconds and at 00:00 in countdown mode
+            if (isCountingDown && timeLeft <= 30) {
+                timerDisplay.classList.add('blinking');
+            } else {
+                timerDisplay.classList.remove('blinking');
+            }
+        }
+
+        // Start/Stop timer
+        startBtn.addEventListener('click', () => {
+            if (isRunning) {
+                // Stop
+                clearInterval(timerInterval);
+                isRunning = false;
+                startBtn.textContent = 'Resume';
+            } else {
+                // Start
+                isRunning = true;
+                startBtn.textContent = 'Pause';
+                timeInput.disabled = true;
+
+                timerInterval = setInterval(() => {
+                    if (isCountingDown) {
+                        timeLeft--;
+                        if (timeLeft < 0) {
+                            timeLeft = 0;
+                            clearInterval(timerInterval);
+                            isRunning = false;
+                            startBtn.textContent = 'Start';
+                            timeInput.disabled = false;
+                            // Play sound or notification
+                            playNotification();
+                        }
+                    } else {
+                        timeLeft++;
+                    }
+                    updateDisplay();
+                }, 1000);
+            }
+        });
+
+        // Reset timer
+        resetBtn.addEventListener('click', () => {
+            clearInterval(timerInterval);
+            isRunning = false;
+            startBtn.textContent = 'Start';
+            timeInput.disabled = false;
+            timeLeft = initialTime;
+            updateDisplay();
+        });
+
+        // Toggle mode
+        toggleBtn.addEventListener('click', () => {
+            isCountingDown = !isCountingDown;
+            if (isRunning) {
+                clearInterval(timerInterval);
+                isRunning = false;
+                startBtn.textContent = 'Start';
+            }
+            timeLeft = 0;
+            modeIndicator.textContent = isCountingDown ? 'Countdown Mode' : 'Count Up Mode';
+            toggleBtn.textContent = isCountingDown ? 'Up' : 'Down';
+            updateDisplay();
+        });
+
+        // Update initial time from input (convert minutes to seconds)
+        timeInput.addEventListener('change', () => {
+            if (!isRunning) {
+                initialTime = Math.round((parseFloat(timeInput.value) || 1) * 60);
+                timeLeft = initialTime;
+                updateDisplay();
+            }
+        });
+
+        // Play notification sound
+        function playNotification() {
+            // Create a simple beep using Web Audio API
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+
+            oscillator.connect(gain);
+            gain.connect(audioContext.destination);
+
+            oscillator.frequency.value = 800;
+            oscillator.type = 'sine';
+
+            gain.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.5);
+        }
+
+        // Initialize
+        updateDisplay();
+
+        // Keep screen from sleeping (wake lock API)
+        let wakeLock = null;
+
+        async function requestWakeLock() {
+            try {
+                wakeLock = await navigator.wakeLock.request('screen');
+            } catch (err) {
+                // Wake lock not supported
+            }
+        }
+
+        async function releaseWakeLock() {
+            if (wakeLock) {
+                await wakeLock.release();
+                wakeLock = null;
+            }
+        }
+
+        startBtn.addEventListener('click', () => {
+            if (isRunning && !document.hidden) {
+                requestWakeLock();
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && wakeLock) {
+                releaseWakeLock();
+            } else if (!document.hidden && isRunning) {
+                requestWakeLock();
+            }
+        });
+    </script>
+</body>
+</html>
